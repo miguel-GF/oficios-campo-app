@@ -23,6 +23,31 @@ void main() {
     await tester.tap(find.text('Volver al inicio'));
     expect(retried, isTrue);
     expect(returnedHome, isTrue);
+
+    await tester.binding.handlePopRoute();
+    expect(returnedHome, isTrue);
+  });
+
+  testWidgets('el error global ofrece recuperar sin cerrar la app', (
+    tester,
+  ) async {
+    var retried = false;
+    var returnedHome = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: JaleGlobalErrorScreen(
+          retry: () => retried = true,
+          home: () => returnedHome = true,
+        ),
+      ),
+    );
+
+    expect(find.text('Tuvimos un problema'), findsOneWidget);
+    expect(find.textContaining('error inesperado'), findsOneWidget);
+    await tester.tap(find.text('Intentar de nuevo'));
+    await tester.tap(find.text('Volver al inicio'));
+    expect(retried, isTrue);
+    expect(returnedHome, isTrue);
   });
 
   testWidgets('onboarding muestra la captura del negocio', (tester) async {

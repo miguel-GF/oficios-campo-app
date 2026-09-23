@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
@@ -18,6 +19,51 @@ import 'domain.dart';
 import 'subscription.dart';
 import 'session.dart';
 import 'theme.dart';
+
+/// Error que puede recuperarse reiniciando la sesión visual de Jale.
+class JaleFatalError {
+  const JaleFatalError(this.error, this.stackTrace);
+
+  final Object error;
+  final StackTrace stackTrace;
+}
+
+final ValueNotifier<JaleFatalError?> jaleFatalError =
+    ValueNotifier<JaleFatalError?>(null);
+bool _jaleErrorHandlersInstalled = false;
+
+void reportJaleFatalError(Object error, [StackTrace? stackTrace]) {
+  if (jaleFatalError.value != null) return;
+  jaleFatalError.value = JaleFatalError(
+    error,
+    stackTrace ?? StackTrace.current,
+  );
+}
+
+/// Instala el límite global que evita dejar al usuario en la pantalla roja.
+///
+/// Los errores esperados de negocio siguen mostrando su mensaje local; este
+/// límite cubre errores de build y excepciones asíncronas que escaparon de un
+/// callback de guardar, clientes, cotizaciones, etcétera.
+void installJaleGlobalErrorHandlers() {
+  if (_jaleErrorHandlersInstalled) return;
+  _jaleErrorHandlersInstalled = true;
+
+  FlutterError.onError = (details) {
+    FlutterError.presentError(details);
+    reportJaleFatalError(details.exception, details.stack);
+  };
+  ui.PlatformDispatcher.instance.onError = (error, stack) {
+    reportJaleFatalError(error, stack);
+    return true;
+  };
+  ErrorWidget.builder = (details) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      reportJaleFatalError(details.exception, details.stack);
+    });
+    return const SizedBox.shrink();
+  };
+}
 
 String quoteStatusLabel(QuoteStatus status) => switch (status) {
   QuoteStatus.draft => 'BORRADOR',
@@ -220,12 +266,23 @@ class _JaleRootState extends State<JaleRoot> {
   Future<Database> database = openJaleDatabase();
   late final SubscriptionController subscription = SubscriptionController();
   late final JaleThemeController themeController = JaleThemeController();
+  int _appGeneration = 0;
 
   @override
   void initState() {
     super.initState();
+    jaleFatalError.addListener(_onFatalErrorChanged);
     themeController.addListener(_redraw);
     themeController.load();
+  }
+
+  void _onFatalErrorChanged() {
+    if (!mounted) return;
+    // El error puede llegar durante un build. Esperar al siguiente frame evita
+    // provocar un segundo "setState durante build" al mostrar la recuperación.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) setState(() {});
+    });
   }
 
   void _redraw() {
@@ -234,10 +291,21 @@ class _JaleRootState extends State<JaleRoot> {
 
   @override
   void dispose() {
+    jaleFatalError.removeListener(_onFatalErrorChanged);
     themeController.removeListener(_redraw);
     themeController.dispose();
     subscription.dispose();
     super.dispose();
+  }
+
+  void _recoverFromFatalError() {
+    if (mounted) {
+      setState(() {
+        _appGeneration++;
+        database = openJaleDatabase();
+      });
+    }
+    jaleFatalError.value = null;
   }
 
   @override
@@ -245,6 +313,15 @@ class _JaleRootState extends State<JaleRoot> {
     debugShowCheckedModeBanner: false,
     title: 'Jale',
     theme: themeController.theme,
+    builder: (context, child) {
+      if (jaleFatalError.value != null) {
+        return JaleGlobalErrorScreen(
+          retry: _recoverFromFatalError,
+          home: _recoverFromFatalError,
+        );
+      }
+      return child ?? const Loading();
+    },
     home: FutureBuilder<Database>(
       future: database,
       builder: (context, snapshot) {
@@ -253,11 +330,12 @@ class _JaleRootState extends State<JaleRoot> {
             title: 'No pudimos abrir tus datos',
             message: 'La información local no se perdió. Intenta de nuevo.',
             retry: () => setState(() => database = openJaleDatabase()),
-            home: () {},
+            home: _recoverFromFatalError,
           );
         }
         return snapshot.hasData
             ? JaleApp(
+                key: ValueKey(_appGeneration),
                 db: snapshot.data!,
                 subscription: subscription,
                 themeController: themeController,
@@ -265,6 +343,26 @@ class _JaleRootState extends State<JaleRoot> {
             : const Loading();
       },
     ),
+  );
+}
+
+class JaleGlobalErrorScreen extends StatelessWidget {
+  const JaleGlobalErrorScreen({
+    super.key,
+    required this.retry,
+    required this.home,
+  });
+
+  final VoidCallback retry;
+  final VoidCallback home;
+
+  @override
+  Widget build(BuildContext context) => AppErrorScreen(
+    title: 'Tuvimos un problema',
+    message:
+        'Jale encontró un error inesperado. Tus datos guardados siguen protegidos. Puedes reintentar o volver al inicio.',
+    retry: retry,
+    home: home,
   );
 }
 
@@ -284,39 +382,49 @@ class AppErrorScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.cloud_off_rounded, size: 64, color: colors.primary),
-                const SizedBox(height: 20),
-                Text(
-                  title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.w900,
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) home();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.cloud_off_rounded,
+                    size: 64,
+                    color: colors.primary,
                   ),
-                ),
-                const SizedBox(height: 10),
-                Text(message, textAlign: TextAlign.center),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: retry,
-                    child: const Text('Intentar de nuevo'),
+                  const SizedBox(height: 20),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.w900,
+                    ),
                   ),
-                ),
-                TextButton(
-                  onPressed: home,
-                  child: const Text('Volver al inicio'),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  Text(message, textAlign: TextAlign.center),
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: retry,
+                      child: const Text('Intentar de nuevo'),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: home,
+                    child: const Text('Volver al inicio'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -459,31 +567,50 @@ class _JaleAppState extends State<JaleApp> {
       ),
     ];
     if (pro) {
-      return Paywall(
-        subscription: widget.subscription,
-        close: () => setState(() => pro = false),
+      return PopScope<void>(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && mounted) setState(() => pro = false);
+        },
+        child: Paywall(
+          subscription: widget.subscription,
+          close: () => setState(() => pro = false),
+        ),
       );
     }
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            AppHeader(profile: profile!, isPro: widget.subscription.isPro),
-            Expanded(child: pages[tab]),
+    return PopScope<void>(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !mounted) return;
+        if (tab != 0) {
+          setState(() => tab = 0);
+          return;
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ya estás en el inicio de Jale.')),
+        );
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              AppHeader(profile: profile!, isPro: widget.subscription.isPro),
+              Expanded(child: pages[tab]),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: tab,
+          onDestinationSelected: (value) => setState(() => tab = value),
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.receipt_long),
+              label: 'Inicio',
+            ),
+            NavigationDestination(icon: Icon(Icons.people), label: 'Clientes'),
+            NavigationDestination(icon: Icon(Icons.settings), label: 'Ajustes'),
           ],
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab,
-        onDestinationSelected: (value) => setState(() => tab = value),
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.receipt_long),
-            label: 'Inicio',
-          ),
-          NavigationDestination(icon: Icon(Icons.people), label: 'Clientes'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'Ajustes'),
-        ],
       ),
     );
   }
