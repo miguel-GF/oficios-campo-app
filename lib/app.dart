@@ -16,6 +16,7 @@ import 'account.dart';
 import 'database.dart';
 import 'documents.dart';
 import 'domain.dart';
+import 'navigation.dart';
 import 'subscription.dart';
 import 'session.dart';
 import 'theme.dart';
@@ -619,10 +620,12 @@ class _JaleAppState extends State<JaleApp> {
 class Loading extends StatelessWidget {
   const Loading({super.key});
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: Center(
-      child: CircularProgressIndicator(
-        color: Theme.of(context).colorScheme.primary,
+  Widget build(BuildContext context) => JaleBackBoundary(
+    child: Scaffold(
+      body: Center(
+        child: CircularProgressIndicator(
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
     ),
   );
@@ -778,146 +781,150 @@ class _OnboardingState extends State<Onboarding> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      body: SafeArea(
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [colors.primary, colors.primary.withValues(alpha: .82)],
+    return JaleBackBoundary(
+      child: Scaffold(
+        body: SafeArea(
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [colors.primary, colors.primary.withValues(alpha: .82)],
+              ),
             ),
-          ),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
-            children: [
-              Row(
-                children: [
-                  CircleAvatar(
-                    radius: 25,
-                    backgroundColor: colors.secondary,
-                    child: Text(
-                      'J',
-                      style: TextStyle(
-                        color: colors.onSecondary,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  const Text(
-                    'JALE',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 2,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 42),
-              const Text(
-                'Haz que tu trabajo se vea tan bien como lo haces.',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 31,
-                  height: 1.08,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'Crea cotizaciones, registra abonos y comparte recibos desde tu teléfono, incluso sin señal.',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: .86),
-                  fontSize: 16,
-                  height: 1.35,
-                ),
-              ),
-              const SizedBox(height: 26),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Primero, cuéntanos de tu negocio',
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 25,
+                      backgroundColor: colors.secondary,
+                      child: Text(
+                        'J',
                         style: TextStyle(
-                          color: colors.onSurface,
-                          fontSize: 19,
+                          color: colors.onSecondary,
+                          fontSize: 28,
                           fontWeight: FontWeight.w900,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Esta información aparecerá en tus documentos.',
-                        style: TextStyle(color: colors.onSurfaceVariant),
+                    ),
+                    const SizedBox(width: 12),
+                    const Text(
+                      'JALE',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2,
                       ),
-                      const SizedBox(height: 18),
-                      Center(
-                        child: BusinessMark(
-                          logoUri: logoUri,
-                          trade: trade.text,
-                          iconKey: iconKey,
-                          size: 76,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Center(
-                        child: OutlinedButton.icon(
-                          onPressed: saving ? null : selectLogo,
-                          icon: const Icon(Icons.add_photo_alternate_outlined),
-                          label: Text(
-                            logoUri == null
-                                ? 'Agregar logo (gratis)'
-                                : 'Logo listo · cambiar',
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Input(label: 'NOMBRE DEL NEGOCIO *', controller: name),
-                      TradePicker(
-                        controller: trade,
-                        onChanged: () => setState(() {}),
-                      ),
-                      BusinessIconPicker(
-                        value: iconKey,
-                        onChanged: (value) => setState(() {
-                          iconKey = value;
-                          if (value != null) logoUri = null;
-                        }),
-                      ),
-                      const SizedBox(height: 10),
-                      Input(label: 'TELÉFONO', controller: phone),
-                      if (error != null)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(
-                            error!,
-                            style: TextStyle(color: colors.error),
-                          ),
-                        ),
-                      ActionButton(
-                        text: saving ? 'Guardando...' : 'Comenzar',
-                        onTap: saving ? () {} : submit,
-                      ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 42),
+                const Text(
+                  'Haz que tu trabajo se vea tan bien como lo haces.',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 31,
+                    height: 1.08,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-              ),
-              const SizedBox(height: 18),
-              Text(
-                'Tus datos se guardan localmente en este dispositivo.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: .72),
-                  fontSize: 12,
+                const SizedBox(height: 14),
+                Text(
+                  'Crea cotizaciones, registra abonos y comparte recibos desde tu teléfono, incluso sin señal.',
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .86),
+                    fontSize: 16,
+                    height: 1.35,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 26),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Primero, cuéntanos de tu negocio',
+                          style: TextStyle(
+                            color: colors.onSurface,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Esta información aparecerá en tus documentos.',
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                        const SizedBox(height: 18),
+                        Center(
+                          child: BusinessMark(
+                            logoUri: logoUri,
+                            trade: trade.text,
+                            iconKey: iconKey,
+                            size: 76,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Center(
+                          child: OutlinedButton.icon(
+                            onPressed: saving ? null : selectLogo,
+                            icon: const Icon(
+                              Icons.add_photo_alternate_outlined,
+                            ),
+                            label: Text(
+                              logoUri == null
+                                  ? 'Agregar logo (gratis)'
+                                  : 'Logo listo · cambiar',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Input(label: 'NOMBRE DEL NEGOCIO *', controller: name),
+                        TradePicker(
+                          controller: trade,
+                          onChanged: () => setState(() {}),
+                        ),
+                        BusinessIconPicker(
+                          value: iconKey,
+                          onChanged: (value) => setState(() {
+                            iconKey = value;
+                            if (value != null) logoUri = null;
+                          }),
+                        ),
+                        const SizedBox(height: 10),
+                        Input(label: 'TELÉFONO', controller: phone),
+                        if (error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Text(
+                              error!,
+                              style: TextStyle(color: colors.error),
+                            ),
+                          ),
+                        ActionButton(
+                          text: saving ? 'Guardando...' : 'Comenzar',
+                          onTap: saving ? () {} : submit,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Tus datos se guardan localmente en este dispositivo.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .72),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -2171,88 +2178,90 @@ class _QuoteReadyPageState extends State<QuoteReadyPage> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Cotización lista')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: colors.primaryContainer,
-                  foregroundColor: colors.primary,
-                  child: const Icon(Icons.check_rounded),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        '¡Cotización guardada!',
-                        style: TextStyle(
-                          fontSize: 18,
-                          fontWeight: FontWeight.w900,
+    return JaleBackBoundary(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Cotización lista')),
+        body: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: colors.primaryContainer,
+                    foregroundColor: colors.primary,
+                    child: const Icon(Icons.check_rounded),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          '¡Cotización guardada!',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
-                      ),
-                      Text(
-                        'Revísala antes de enviarla a tu cliente.',
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
-                    ],
+                        Text(
+                          'Revísala antes de enviarla a tu cliente.',
+                          style: TextStyle(color: colors.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: PdfPreview(
-              build: (_) =>
-                  quotePdfBytes(widget.profile, widget.quote, widget.isPro),
-              useActions: false,
-              allowPrinting: false,
-              allowSharing: false,
-              canChangePageFormat: false,
-              canChangeOrientation: false,
-              canDebug: false,
-              pdfFileName:
-                  '${formatFolio('COT', widget.quote.quoteNumber)}.pdf',
-              onError: (_, _) => const Center(
-                child: Text('No pudimos mostrar la vista previa.'),
+                ],
               ),
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             ),
-          ),
-          SafeArea(
-            minimum: const EdgeInsets.fromLTRB(14, 6, 14, 12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: sharing ? null : () => Navigator.pop(context),
-                    child: const Text('Editar'),
-                  ),
+            Expanded(
+              child: PdfPreview(
+                build: (_) =>
+                    quotePdfBytes(widget.profile, widget.quote, widget.isPro),
+                useActions: false,
+                allowPrinting: false,
+                allowSharing: false,
+                canChangePageFormat: false,
+                canChangeOrientation: false,
+                canDebug: false,
+                pdfFileName:
+                    '${formatFolio('COT', widget.quote.quoteNumber)}.pdf',
+                onError: (_, _) => const Center(
+                  child: Text('No pudimos mostrar la vista previa.'),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  flex: 2,
-                  child: FilledButton.icon(
-                    onPressed: sharing ? null : share,
-                    icon: sharing
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.share_outlined),
-                    label: Text(sharing ? 'Abriendo...' : 'Compartir PDF'),
-                  ),
-                ),
-              ],
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+              ),
             ),
-          ),
-        ],
+            SafeArea(
+              minimum: const EdgeInsets.fromLTRB(14, 6, 14, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: sharing ? null : () => Navigator.pop(context),
+                      child: const Text('Editar'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: FilledButton.icon(
+                      onPressed: sharing ? null : share,
+                      icon: sharing
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.share_outlined),
+                      label: Text(sharing ? 'Abriendo...' : 'Compartir PDF'),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -2380,87 +2389,89 @@ class _VoiceAiDemoPageState extends State<VoiceAiDemoPage>
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cotizar con voz'),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Chip(
-              label: const Text('DEMO'),
-              visualDensity: VisualDensity.compact,
-              backgroundColor: colors.secondaryContainer,
-            ),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-        children: [
-          Card(
-            color: colors.tertiaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(Icons.info_outline, color: colors.onTertiaryContainer),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Esto es una simulación de cómo funcionará la voz + IA. No activa tu micrófono, no manda datos y no consume documentos.',
-                      style: TextStyle(color: colors.onTertiaryContainer),
-                    ),
-                  ),
-                ],
+    return JaleBackBoundary(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Cotizar con voz'),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Chip(
+                label: const Text('DEMO'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: colors.secondaryContainer,
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'De una frase a una cotización lista',
-            style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Mira el recorrido completo que tendrá la función cuando la liberemos.',
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 15),
-          ),
-          const SizedBox(height: 22),
-          DemoStageIndicator(stage: stage),
-          const SizedBox(height: 18),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 350),
-            child: _stageCard(context),
-          ),
-          const SizedBox(height: 18),
-          if (stage < 4)
-            FilledButton.icon(
-              onPressed: playDemo,
-              icon: Icon(
-                stage == 0
-                    ? Icons.play_arrow_rounded
-                    : Icons.fast_forward_rounded,
-              ),
-              label: Text(
-                stage == 0 ? 'Reproducir demo completa' : 'Continuar demo',
-              ),
-            )
-          else ...[
-            FilledButton.icon(
-              onPressed: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const DemoPdfPage())),
-              icon: const Icon(Icons.picture_as_pdf_outlined),
-              label: const Text('Ver PDF de ejemplo'),
-            ),
-            OutlinedButton.icon(
-              onPressed: resetDemo,
-              icon: const Icon(Icons.replay_rounded),
-              label: const Text('Repetir demostración'),
             ),
           ],
-        ],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          children: [
+            Card(
+              color: colors.tertiaryContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline, color: colors.onTertiaryContainer),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Esto es una simulación de cómo funcionará la voz + IA. No activa tu micrófono, no manda datos y no consume documentos.',
+                        style: TextStyle(color: colors.onTertiaryContainer),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            const Text(
+              'De una frase a una cotización lista',
+              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Mira el recorrido completo que tendrá la función cuando la liberemos.',
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 15),
+            ),
+            const SizedBox(height: 22),
+            DemoStageIndicator(stage: stage),
+            const SizedBox(height: 18),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              child: _stageCard(context),
+            ),
+            const SizedBox(height: 18),
+            if (stage < 4)
+              FilledButton.icon(
+                onPressed: playDemo,
+                icon: Icon(
+                  stage == 0
+                      ? Icons.play_arrow_rounded
+                      : Icons.fast_forward_rounded,
+                ),
+                label: Text(
+                  stage == 0 ? 'Reproducir demo completa' : 'Continuar demo',
+                ),
+              )
+            else ...[
+              FilledButton.icon(
+                onPressed: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const DemoPdfPage())),
+                icon: const Icon(Icons.picture_as_pdf_outlined),
+                label: const Text('Ver PDF de ejemplo'),
+              ),
+              OutlinedButton.icon(
+                onPressed: resetDemo,
+                icon: const Icon(Icons.replay_rounded),
+                label: const Text('Repetir demostración'),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -2818,17 +2829,19 @@ class DemoPdfPage extends StatelessWidget {
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('PDF de ejemplo')),
-    body: PdfPreview(
-      build: (_) => quotePdfBytes(profile, quote, false),
-      useActions: false,
-      allowPrinting: false,
-      allowSharing: false,
-      canChangePageFormat: false,
-      canChangeOrientation: false,
-      canDebug: false,
-      padding: const EdgeInsets.all(12),
+  Widget build(BuildContext context) => JaleBackBoundary(
+    child: Scaffold(
+      appBar: AppBar(title: const Text('PDF de ejemplo')),
+      body: PdfPreview(
+        build: (_) => quotePdfBytes(profile, quote, false),
+        useActions: false,
+        allowPrinting: false,
+        allowSharing: false,
+        canChangePageFormat: false,
+        canChangeOrientation: false,
+        canDebug: false,
+        padding: const EdgeInsets.all(12),
+      ),
     ),
   );
 }
@@ -3215,110 +3228,114 @@ class _ClientEditorPageState extends State<ClientEditorPage> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final editing = widget.client != null;
-    return Scaffold(
-      appBar: AppBar(title: Text(editing ? 'Editar cliente' : 'Nuevo cliente')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-        children: [
-          Card(
-            color: colors.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: colors.primary,
-                    foregroundColor: colors.onPrimary,
-                    child: const Icon(Icons.person_outline),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      editing
-                          ? 'Actualiza los datos para encontrarlos rápido al cotizar.'
-                          : 'Guarda los datos una sola vez y reutilízalos en tus cotizaciones.',
-                      style: TextStyle(color: colors.onPrimaryContainer),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: name,
-            autofocus: !editing,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Nombre del cliente *',
-              prefixIcon: Icon(Icons.person_outline),
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'Teléfono',
-              prefixIcon: Icon(Icons.phone_outlined),
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: address,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-              labelText: 'Dirección',
-              prefixIcon: Icon(Icons.location_on_outlined),
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: notes,
-            textCapitalization: TextCapitalization.sentences,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: 'Notas',
-              alignLabelWithHint: true,
-              prefixIcon: Icon(Icons.notes_outlined),
-            ),
-          ),
-          if (error != null) ...[
-            const SizedBox(height: 14),
+    return JaleBackBoundary(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(editing ? 'Editar cliente' : 'Nuevo cliente'),
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+          children: [
             Card(
-              color: colors.errorContainer,
+              color: colors.primaryContainer,
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.error_outline, color: colors.onErrorContainer),
-                    const SizedBox(width: 10),
+                    CircleAvatar(
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
+                      child: const Icon(Icons.person_outline),
+                    ),
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        error!,
-                        style: TextStyle(color: colors.onErrorContainer),
+                        editing
+                            ? 'Actualiza los datos para encontrarlos rápido al cotizar.'
+                            : 'Guarda los datos una sola vez y reutilízalos en tus cotizaciones.',
+                        style: TextStyle(color: colors.onPrimaryContainer),
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: name,
+              autofocus: !editing,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Nombre del cliente *',
+                prefixIcon: Icon(Icons.person_outline),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Teléfono',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: address,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Dirección',
+                prefixIcon: Icon(Icons.location_on_outlined),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: notes,
+              textCapitalization: TextCapitalization.sentences,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Notas',
+                alignLabelWithHint: true,
+                prefixIcon: Icon(Icons.notes_outlined),
+              ),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 14),
+              Card(
+                color: colors.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.error_outline, color: colors.onErrorContainer),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          error!,
+                          style: TextStyle(color: colors.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-        child: FilledButton.icon(
-          onPressed: saving ? null : submit,
-          icon: saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.save_outlined),
-          label: Text(saving ? 'Guardando…' : 'Guardar cliente'),
+        ),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          child: FilledButton.icon(
+            onPressed: saving ? null : submit,
+            icon: saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.save_outlined),
+            label: Text(saving ? 'Guardando…' : 'Guardar cliente'),
+          ),
         ),
       ),
     );
@@ -3690,189 +3707,193 @@ class _BusinessProfileEditorPageState extends State<BusinessProfileEditorPage> {
       '#5F477C',
       '#20272B',
     ];
-    return Scaffold(
-      appBar: AppBar(title: const Text('Identidad del negocio')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-        children: [
-          Card(
-            color: colors.primaryContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                children: [
-                  BusinessMark(
-                    logoUri: logoUri,
-                    trade: trade.text,
-                    iconKey: iconKey,
-                    size: 76,
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Así te verán tus clientes',
-                          style: TextStyle(fontWeight: FontWeight.w900),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'El logo o icono aparecerá en tu app y en el PDF.',
-                          style: TextStyle(color: colors.onPrimaryContainer),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: name,
-            textCapitalization: TextCapitalization.words,
-            decoration: const InputDecoration(
-              labelText: 'Nombre del negocio *',
-              prefixIcon: Icon(Icons.storefront_outlined),
-            ),
-          ),
-          const SizedBox(height: 10),
-          TradePicker(controller: trade, onChanged: () => setState(() {})),
-          const SizedBox(height: 2),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: 'Teléfono',
-              prefixIcon: Icon(Icons.phone_outlined),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'LOGO O ICONO',
-            style: TextStyle(
-              color: colors.onSurfaceVariant,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          Text(
-            'Puedes subir una foto gratis o elegir un icono precargado.',
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
-              onPressed: saving ? null : chooseLogo,
-              icon: const Icon(Icons.add_photo_alternate_outlined),
-              label: Text(
-                logoUri == null ? 'Subir logo gratis' : 'Cambiar foto',
-              ),
-            ),
-          ),
-          BusinessIconPicker(
-            value: iconKey,
-            onChanged: (value) => setState(() {
-              iconKey = value;
-              if (value != null) logoUri = null;
-            }),
-          ),
-          Text(
-            'COLOR DEL DOCUMENTO',
-            style: TextStyle(
-              color: colors.onSurfaceVariant,
-              fontSize: 11,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          Text(
-            'Se verá en la cabecera de tus PDFs. Esta opción es gratuita.',
-            style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 10,
-            children: documentColors.map((value) {
-              final selected = brandColor == value;
-              return Semantics(
-                button: true,
-                selected: selected,
-                label: 'Elegir color $value',
-                child: GestureDetector(
-                  onTap: () => setState(() => brandColor = value),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    width: selected ? 46 : 40,
-                    height: selected ? 46 : 40,
-                    decoration: BoxDecoration(
-                      color: colorFromHex(value),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: selected ? colors.onSurface : Colors.transparent,
-                        width: selected ? 3 : 0,
-                      ),
-                    ),
-                    child: selected
-                        ? const Icon(Icons.check, color: Colors.white)
-                        : null,
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: colorFromHex(brandColor),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Text(
-              'Vista previa del encabezado del PDF',
-              style: TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (error != null) ...[
-            const SizedBox(height: 14),
+    return JaleBackBoundary(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Identidad del negocio')),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+          children: [
             Card(
-              color: colors.errorContainer,
+              color: colors.primaryContainer,
               child: Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.all(16),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.error_outline, color: colors.onErrorContainer),
-                    const SizedBox(width: 10),
+                    BusinessMark(
+                      logoUri: logoUri,
+                      trade: trade.text,
+                      iconKey: iconKey,
+                      size: 76,
+                    ),
+                    const SizedBox(width: 14),
                     Expanded(
-                      child: Text(
-                        error!,
-                        style: TextStyle(color: colors.onErrorContainer),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Así te verán tus clientes',
+                            style: TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'El logo o icono aparecerá en tu app y en el PDF.',
+                            style: TextStyle(color: colors.onPrimaryContainer),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
             ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: name,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Nombre del negocio *',
+                prefixIcon: Icon(Icons.storefront_outlined),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TradePicker(controller: trade, onChanged: () => setState(() {})),
+            const SizedBox(height: 2),
+            TextField(
+              controller: phone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Teléfono',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'LOGO O ICONO',
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              'Puedes subir una foto gratis o elegir un icono precargado.',
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: saving ? null : chooseLogo,
+                icon: const Icon(Icons.add_photo_alternate_outlined),
+                label: Text(
+                  logoUri == null ? 'Subir logo gratis' : 'Cambiar foto',
+                ),
+              ),
+            ),
+            BusinessIconPicker(
+              value: iconKey,
+              onChanged: (value) => setState(() {
+                iconKey = value;
+                if (value != null) logoUri = null;
+              }),
+            ),
+            Text(
+              'COLOR DEL DOCUMENTO',
+              style: TextStyle(
+                color: colors.onSurfaceVariant,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              'Se verá en la cabecera de tus PDFs. Esta opción es gratuita.',
+              style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 10,
+              children: documentColors.map((value) {
+                final selected = brandColor == value;
+                return Semantics(
+                  button: true,
+                  selected: selected,
+                  label: 'Elegir color $value',
+                  child: GestureDetector(
+                    onTap: () => setState(() => brandColor = value),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: selected ? 46 : 40,
+                      height: selected ? 46 : 40,
+                      decoration: BoxDecoration(
+                        color: colorFromHex(value),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: selected
+                              ? colors.onSurface
+                              : Colors.transparent,
+                          width: selected ? 3 : 0,
+                        ),
+                      ),
+                      child: selected
+                          ? const Icon(Icons.check, color: Colors.white)
+                          : null,
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: colorFromHex(brandColor),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Text(
+                'Vista previa del encabezado del PDF',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 14),
+              Card(
+                color: colors.errorContainer,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.error_outline, color: colors.onErrorContainer),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          error!,
+                          style: TextStyle(color: colors.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ],
-        ],
-      ),
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
-        child: FilledButton.icon(
-          onPressed: saving ? null : submit,
-          icon: saving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.save_outlined),
-          label: Text(saving ? 'Guardando…' : 'Guardar cambios'),
+        ),
+        bottomNavigationBar: SafeArea(
+          minimum: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+          child: FilledButton.icon(
+            onPressed: saving ? null : submit,
+            icon: saving
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.save_outlined),
+            label: Text(saving ? 'Guardando…' : 'Guardar cambios'),
+          ),
         ),
       ),
     );

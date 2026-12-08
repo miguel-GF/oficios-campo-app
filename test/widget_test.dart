@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jale_app/app.dart';
+import 'package:jale_app/navigation.dart';
 import 'package:jale_app/theme.dart';
 
 void main() {
@@ -49,6 +50,44 @@ void main() {
     expect(retried, isTrue);
     expect(returnedHome, isTrue);
   });
+
+  testWidgets(
+    'el retroceso vuelve a la ruta anterior antes de llegar al inicio',
+    (tester) async {
+      var rootBacks = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: JaleBackBoundary(
+            onRootBack: () => rootBacks++,
+            child: Builder(
+              builder: (context) => FilledButton(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => JaleBackBoundary(
+                      child: const Scaffold(body: Text('Ruta secundaria')),
+                    ),
+                  ),
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ruta secundaria'), findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Ruta secundaria'), findsNothing);
+      expect(rootBacks, 0);
+
+      await tester.binding.handlePopRoute();
+      expect(rootBacks, 1);
+    },
+  );
 
   testWidgets('onboarding muestra la captura del negocio', (tester) async {
     await tester.pumpWidget(
